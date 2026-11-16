@@ -21,11 +21,14 @@ public class FinanceRecord {
     private Long id;
 
     public enum RecordType {
+        /** Dépôt / retrait sur une caisse (description = "depot" ou "retrait"), utilisé par le frontend */
+        TRANSACTION_CAISSE,
         PAIEMENT_MEMBRE, ENTREE_CAISSE, SORTIE_CAISSE
     }
 
+    // VARCHAR plutôt qu'un ENUM MySQL : ajouter une valeur à l'enum Java ne casse pas la base
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "VARCHAR(30)")
     private RecordType typeRecord;
 
     @Column(name = "caisse_id", nullable = false)

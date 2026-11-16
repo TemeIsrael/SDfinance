@@ -16,6 +16,7 @@ public class RegisterRequest {
     private String username;
     private String password;
     private UserRole role;
+    @Builder.Default
     private List<Long> groupeIds = new ArrayList<>();
     private String photoUrl;
 }

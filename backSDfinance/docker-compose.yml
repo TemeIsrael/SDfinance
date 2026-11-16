@@ -9,6 +9,11 @@ services:
     volumes:
       - ./init.sql:/docker-entrypoint-initdb.d/init.sql
       - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-pisraelenspy"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
 
   zookeeper:
     image: confluentinc/cp-zookeeper:7.4.0
@@ -40,9 +45,12 @@ services:
       args:
         SERVICE_NAME: auth-service
     container_name: sdfinance-auth
+    restart: on-failure
     depends_on:
-      - mysql
-      - kafka
+      mysql:
+        condition: service_healthy
+      kafka:
+        condition: service_started
     environment:
       - DB_HOST=mysql
       - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
@@ -55,14 +63,17 @@ services:
       args:
         SERVICE_NAME: member-service
     container_name: sdfinance-member
+    restart: on-failure
     depends_on:
-      - mysql
-      - kafka
+      mysql:
+        condition: service_healthy
+      kafka:
+        condition: service_started
     environment:
       - DB_HOST=mysql
       - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
     ports:
-      - "8082:8082"
+      - "8087:8082"
 
   event-service:
     build:
@@ -70,9 +81,12 @@ services:
       args:
         SERVICE_NAME: event-service
     container_name: sdfinance-event
+    restart: on-failure
     depends_on:
-      - mysql
-      - kafka
+      mysql:
+        condition: service_healthy
+      kafka:
+        condition: service_started
     environment:
       - DB_HOST=mysql
       - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
@@ -85,9 +99,12 @@ services:
       args:
         SERVICE_NAME: finance-service
     container_name: sdfinance-finance
+    restart: on-failure
     depends_on:
-      - mysql
-      - kafka
+      mysql:
+        condition: service_healthy
+      kafka:
+        condition: service_started
     environment:
       - DB_HOST=mysql
       - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
@@ -100,9 +117,12 @@ services:
       args:
         SERVICE_NAME: messaging-service
     container_name: sdfinance-messaging
+    restart: on-failure
     depends_on:
-      - mysql
-      - kafka
+      mysql:
+        condition: service_healthy
+      kafka:
+        condition: service_started
     environment:
       - DB_HOST=mysql
       - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
@@ -114,12 +134,13 @@ services:
       context: ../frontSDfinance
     container_name: sdfinance-frontend
     ports:
-      - "8080:8080"
+      - "8090:8080"
     depends_on:
       - auth-service
       - member-service
       - finance-service
       - event-service
+      - messaging-service
 
 volumes:
   mysql_data:

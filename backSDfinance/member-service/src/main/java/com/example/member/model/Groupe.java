@@ -23,5 +23,6 @@ public class Groupe {
 
     /** Indique si ce groupe est le groupe Enfants (sans activité financière) */
     @Column(nullable = false)
+    @Builder.Default
     private boolean enfants = false;
 }

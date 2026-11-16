@@ -68,6 +68,7 @@ public class User implements UserDetails {
     private String passwordHash;
 
     @Column(nullable = false)
+    @Builder.Default
     private boolean enabled = true;
 
     @Enumerated(EnumType.STRING)
@@ -77,6 +78,7 @@ public class User implements UserDetails {
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "user_groupes", joinColumns = @JoinColumn(name = "user_id"))
     @Column(name = "groupe_id")
+    @Builder.Default
     private List<Long> groupeIds = new ArrayList<>();
 
     @Column(name = "photo_url")

@@ -167,7 +167,7 @@ public class AttendanceService {
             recordMap.put(item.getMemberId(), record);
         }
 
-        List<AttendanceRecord> savedRecords = recordRepository.saveAll(recordMap.values());
+        recordRepository.saveAll(recordMap.values());
         return getSessionRecords(sessionId);
     }
 

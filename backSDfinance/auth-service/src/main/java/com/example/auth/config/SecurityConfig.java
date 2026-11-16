@@ -1,7 +1,6 @@
 package com.example.auth.config;
 
 import com.example.auth.filter.JwtAuthenticationFilter;
-import com.example.auth.service.UserService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;

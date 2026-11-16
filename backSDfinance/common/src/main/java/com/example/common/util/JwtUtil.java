@@ -47,7 +47,6 @@ public class JwtUtil {
         return getClaims(token).get("role", String.class);
     }
 
-    @SuppressWarnings("unchecked")
     public List<Long> getGroupeIdsFromToken(String token) {
         Claims claims = getClaims(token);
         Object rawGroupeIds = claims.get("groupeIds");
