@@ -27,7 +27,7 @@ export const useFinance = () => {
   const membreFiltre = ref('tous')
   const anneeFiltre = ref('')
 
-  const newTrans = ref({ description: '', montant: '', motif: '', date: '' })
+  const newTrans = ref({ nature: '', caisseDestination: '', description: '', montant: '', motif: '', date: '' })
   const newPaiement = ref({ nom: '', groupe: '', montant: '', date: '', type: 'dime' })
   const newMembreCaisse = ref({ nom: '', groupe: '', photoUrl: '', dateAjout: '' })
   const newAutreCaisse = ref({ nom: '', groupe: '', montant: '', date: '' })
@@ -42,17 +42,29 @@ export const useFinance = () => {
       if (res.ok) {
         const data = await res.json()
         // Map backend DTO to frontend structure
-        records.value = data.map(r => ({
-          id: r.id,
-          typeRecord: r.typeRecord,
-          caisse: r.caisseId,
-          montant: r.montant,
-          date: r.dateOperation ? new Date(r.dateOperation).toLocaleDateString('fr-FR') : '',
-          description: r.description,
-          type: r.description, // For paiements, description = type (dime, offrande)
-          nom: r.membreNom || '',
-          groupe: r.membreGroupeId ? String(r.membreGroupeId) : ''
-        }))
+        records.value = data.map(r => {
+          let nature = ''
+          let desc = r.description || ''
+          const lowerDesc = desc.toLowerCase()
+          if (lowerDesc.startsWith('depot') || lowerDesc.startsWith('dépot') || lowerDesc.startsWith('dépôt')) {
+            nature = 'Dépot'
+          } else if (lowerDesc.startsWith('retrait')) {
+            nature = 'Retrait'
+          }
+          return {
+            id: r.id,
+            typeRecord: r.typeRecord,
+            caisse: r.caisseId,
+            montant: r.montant,
+            date: r.dateOperation ? new Date(r.dateOperation).toLocaleDateString('fr-FR') : '',
+            rawDate: r.dateOperation || '',
+            description: desc,
+            nature: nature || desc,
+            type: desc, // For paiements, description = type (dime, offrande)
+            nom: r.membreNom || '',
+            groupe: r.membreGroupeId ? String(r.membreGroupeId) : ''
+          }
+        })
       }
     } catch (err) {
       console.error('Erreur chargement finance:', err)
@@ -61,13 +73,13 @@ export const useFinance = () => {
 
   const totalEntrees = computed(() =>
     transactions.value
-      .filter((t) => t.description === 'depot')
+      .filter((t) => (t.nature || t.description || '').toLowerCase().includes('depot'))
       .reduce((sum, t) => sum + Number(t.montant), 0),
   )
 
   const totalSorties = computed(() =>
     transactions.value
-      .filter((t) => t.description === 'retrait')
+      .filter((t) => (t.nature || t.description || '').toLowerCase().includes('retrait'))
       .reduce((sum, t) => sum + Number(t.montant), 0),
   )
 
@@ -114,16 +126,24 @@ export const useFinance = () => {
   }
 
   const ajouterTransaction = async () => {
-    if (!newTrans.value.description || !newTrans.value.montant) return
+    const nature = newTrans.value.nature || newTrans.value.description
+    if (!nature || !newTrans.value.montant) return
+    const targetCaisse = newTrans.value.caisseDestination || caisseId.value || 'fonctionnement'
+    // Concaténer la nature et la description personnalisée / caisse si fournie
+    let descBackend = nature
+    if (newTrans.value.description && newTrans.value.description !== nature) {
+      descBackend = `${nature} - ${newTrans.value.description}`
+    }
     const success = await ajouterRecord(
         'TRANSACTION_CAISSE',
-        caisseId.value || 'fonctionnement',
+        targetCaisse,
         newTrans.value.montant,
-        newTrans.value.description, // 'depot' ou 'retrait'
-        newTrans.value.date || new Date().toISOString().slice(0, 10)
+        descBackend,
+        newTrans.value.date || new Date().toISOString().slice(0, 10),
+        newTrans.value.nomMembre || null
     )
     if (success) {
-      newTrans.value = { description: '', montant: '', motif: '', date: '' }
+      newTrans.value = { nature: '', caisseDestination: '', description: '', montant: '', motif: '', date: '', nomMembre: '' }
     }
   }
 

@@ -36,7 +36,7 @@
           <option value="1">Jeune</option>
           <option value="2">Femme</option>
           <option value="3">Homme</option>
-          <option value="4">Aucun</option>
+          <option value="COLLABORATOR">Collaborateur</option>,
 
         </select>
   
@@ -47,7 +47,6 @@
           <option value="PRESIDENT">Président</option>
           <option value="TRESORIER_CAISSIER">Trésorier/Caissier</option>
           <option value="LEADER">Leader</option>
-          <option value="COLLABORATOR">Collaborateur</option>
         </select>
       </div>
         <div class="photo-upload">
