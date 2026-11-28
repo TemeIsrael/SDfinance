@@ -83,6 +83,18 @@ const routes = [
     ],
   },
   {
+    path: '/rapports',
+    component: () => import('@/pages/AppLayout.vue'),
+    meta: { requiresAuth: true, module: 'reports' },
+    children: [
+      {
+        path: '',
+        component: () => import('@/pages/RapportsPage.vue'),
+        name: 'rapports',
+      },
+    ],
+  },
+  {
     path: '/contact',
     component: () => import('@/pages/ContactPage.vue'),
     name: 'contact',

@@ -1,80 +1,83 @@
 package com.example.messaging.controller;
 
+import com.example.common.security.SecurityContextHelper;
 import com.example.messaging.dto.CreateDiscussionRequest;
 import com.example.messaging.dto.DiscussionDto;
 import com.example.messaging.dto.MessageDto;
 import com.example.messaging.model.Discussion;
-import com.example.messaging.model.Message;
-import com.example.messaging.repository.DiscussionRepository;
 import com.example.messaging.repository.MessageRepository;
 import com.example.messaging.service.DiscussionService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Collections;
 import java.util.List;
-import java.util.Optional;
-import java.util.stream.Collectors;
 
 @RestController
-@RequestMapping("/api/messaging/discussions")
-@CrossOrigin(origins = "*")
+@RequestMapping("/api/messaging")
 public class DiscussionController {
 
     private final DiscussionService discussionService;
-    private final DiscussionRepository discussionRepository;
     private final MessageRepository messageRepository;
+    private final SecurityContextHelper securityHelper;
 
     public DiscussionController(DiscussionService discussionService,
-                               DiscussionRepository discussionRepository,
-                               MessageRepository messageRepository) {
+                                MessageRepository messageRepository,
+                                SecurityContextHelper securityHelper) {
         this.discussionService = discussionService;
-        this.discussionRepository = discussionRepository;
         this.messageRepository = messageRepository;
+        this.securityHelper = securityHelper;
     }
 
-    @GetMapping
-    public ResponseEntity<List<DiscussionDto>> getDiscussions() {
-        Optional<Discussion> globalOpt = discussionRepository.findByIsGlobalTrue();
-        if (globalOpt.isPresent()) {
-            Discussion d = globalOpt.get();
-            DiscussionDto dto = DiscussionDto.builder()
-                    .id(d.getId())
-                    .ownerUsername(d.getOwnerUsername())
-                    .counterpartUsername(d.getCounterpartUsername())
-                    .lastMessagePreview(d.getLastMessagePreview())
-                    .messageCount(d.getMessages().size())
-                    .build();
-            return ResponseEntity.ok(Collections.singletonList(dto));
-        }
-        return ResponseEntity.ok(Collections.emptyList());
+    /** Discussion générale + conversations privées de l'utilisateur connecté. */
+    @GetMapping("/discussions")
+    public List<DiscussionDto> getDiscussions() {
+        String me = securityHelper.getCurrentUsername();
+        return discussionService.discussionsOf(me).stream().map(d -> toDto(d, me)).toList();
     }
 
-    @GetMapping("/{id}/messages")
-    public ResponseEntity<List<MessageDto>> getMessages(@PathVariable Long id) {
-        List<Message> messages = messageRepository.findByDiscussionIdOrderBySentAtAsc(id);
-        List<MessageDto> dtos = messages.stream()
+    /** Historique d'une conversation : uniquement pour ses participants. */
+    @GetMapping("/discussions/{id}/messages")
+    public List<MessageDto> getMessages(@PathVariable Long id) {
+        discussionService.requireAccess(id, securityHelper.getCurrentUsername());
+        return messageRepository.findByDiscussionIdOrderBySentAtAsc(id).stream()
                 .map(m -> MessageDto.builder()
                         .id(m.getId())
                         .senderUsername(m.getSenderUsername())
                         .content(m.getContent())
                         .sentAt(m.getSentAt())
                         .build())
-                .collect(Collectors.toList());
-        return ResponseEntity.ok(dtos);
+                .toList();
     }
 
-    @PostMapping
-    public ResponseEntity<DiscussionDto> createDiscussion(@RequestBody CreateDiscussionRequest request) {
-        // Ensure the global discussion exists and return it
-        Discussion global = discussionService.ensureGlobalDiscussion();
-        DiscussionDto dto = DiscussionDto.builder()
-                .id(global.getId())
-                .ownerUsername(global.getOwnerUsername())
-                .counterpartUsername(global.getCounterpartUsername())
-                .lastMessagePreview(global.getLastMessagePreview())
-                .messageCount(global.getMessages().size())
+    /**
+     * Sans interlocuteur : renvoie la discussion générale (comportement historique).
+     * Avec {@code counterpartUsername} : ouvre (ou retrouve) la conversation privée avec ce compte.
+     */
+    @PostMapping("/discussions")
+    public ResponseEntity<DiscussionDto> createDiscussion(@RequestBody(required = false) CreateDiscussionRequest request) {
+        String me = securityHelper.getCurrentUsername();
+        String counterpart = request == null ? null : request.getCounterpartUsername();
+        Discussion d = (counterpart == null || counterpart.isBlank())
+                ? discussionService.ensureGlobalDiscussion()
+                : discussionService.openPrivate(me, counterpart);
+        return ResponseEntity.ok(toDto(d, me));
+    }
+
+    /** Comptes avec qui ouvrir une conversation privée. */
+    @GetMapping("/contacts")
+    public List<String> contacts() {
+        return discussionService.contacts(securityHelper.getCurrentUsername());
+    }
+
+    private DiscussionDto toDto(Discussion d, String me) {
+        return DiscussionDto.builder()
+                .id(d.getId())
+                .ownerUsername(d.getOwnerUsername())
+                .counterpartUsername(d.getCounterpartUsername())
+                .lastMessagePreview(d.getLastMessagePreview())
+                .messageCount((int) messageRepository.countByDiscussionId(d.getId()))
+                .global(DiscussionService.isGlobal(d))
+                .interlocuteur(DiscussionService.interlocutor(d, me))
                 .build();
-        return ResponseEntity.ok(dto);
     }
 }

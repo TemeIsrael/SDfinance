@@ -1,131 +1,109 @@
+# Les secrets (mots de passe, clé JWT…) sont lus dans le fichier .env de ce dossier,
+# qui n'est PAS versionné. Pour le créer la première fois : copier .env.example en .env.
+# La syntaxe ${VAR:?message} fait échouer le démarrage si une variable obligatoire manque.
+
+# Configuration commune aux 5 microservices Spring
+x-backend: &backend
+  restart: on-failure
+  depends_on:
+    mysql:
+      condition: service_healthy
+  environment: &backend-env
+    DB_HOST: mysql
+    DB_USERNAME: root
+    DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Définissez MYSQL_ROOT_PASSWORD dans backSDfinance/.env}
+    JWT_SECRET: ${JWT_SECRET:?Définissez JWT_SECRET dans backSDfinance/.env}
+    INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?Définissez INTERNAL_API_TOKEN dans backSDfinance/.env}
+
 services:
   mysql:
     image: mysql:8.0
     container_name: sdfinance-mysql
     environment:
-      MYSQL_ROOT_PASSWORD: israelenspy
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Définissez MYSQL_ROOT_PASSWORD dans backSDfinance/.env}
     ports:
       - "3307:3306"
     volumes:
       - ./init.sql:/docker-entrypoint-initdb.d/init.sql
       - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-pisraelenspy"]
+      # $$ : la variable est lue dans le conteneur, le mot de passe n'apparaît pas dans la configuration
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 5s
       timeout: 5s
       retries: 30
 
-  zookeeper:
-    image: confluentinc/cp-zookeeper:7.4.0
-    container_name: sdfinance-zookeeper
-    environment:
-      ZOOKEEPER_CLIENT_PORT: 2181
-      ZOOKEEPER_TICK_TIME: 2000
+  # Boîte e-mail de test : capte tous les e-mails envoyés (rapports mensuels) sans les délivrer.
+  # Interface web : http://localhost:8025. En production, renseigner un vrai SMTP dans .env (MAIL_HOST…).
+  mailpit:
+    image: axllent/mailpit:v1.21
+    container_name: sdfinance-mailpit
     ports:
-      - "2181:2181"
-
-  kafka:
-    image: confluentinc/cp-kafka:7.4.0
-    container_name: sdfinance-kafka
-    depends_on:
-      - zookeeper
-    ports:
-      - "9092:9092"
-    environment:
-      KAFKA_BROKER_ID: 1
-      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
-      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
-      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      - "8025:8025"
 
   auth-service:
+    <<: *backend
     build:
       context: .
       args:
         SERVICE_NAME: auth-service
     container_name: sdfinance-auth
-    restart: on-failure
-    depends_on:
-      mysql:
-        condition: service_healthy
-      kafka:
-        condition: service_started
-    environment:
-      - DB_HOST=mysql
-      - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
     ports:
       - "8086:8081"
 
   member-service:
+    <<: *backend
     build:
       context: .
       args:
         SERVICE_NAME: member-service
     container_name: sdfinance-member
-    restart: on-failure
-    depends_on:
-      mysql:
-        condition: service_healthy
-      kafka:
-        condition: service_started
-    environment:
-      - DB_HOST=mysql
-      - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
     ports:
       - "8087:8082"
 
   event-service:
+    <<: *backend
     build:
       context: .
       args:
         SERVICE_NAME: event-service
     container_name: sdfinance-event
-    restart: on-failure
-    depends_on:
-      mysql:
-        condition: service_healthy
-      kafka:
-        condition: service_started
-    environment:
-      - DB_HOST=mysql
-      - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
     ports:
       - "8083:8083"
 
   finance-service:
+    <<: *backend
     build:
       context: .
       args:
         SERVICE_NAME: finance-service
     container_name: sdfinance-finance
-    restart: on-failure
-    depends_on:
-      mysql:
-        condition: service_healthy
-      kafka:
-        condition: service_started
     environment:
-      - DB_HOST=mysql
-      - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
+      <<: *backend-env
+      MEMBER_SERVICE_URL: http://member-service:8082
+      AUTH_SERVICE_URL: http://auth-service:8081
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-false}
+      MAIL_STARTTLS: ${MAIL_STARTTLS:-false}
+      MAIL_FROM: ${MAIL_FROM:-SDfinance <rapports@sdfinance.local>}
+      REPORT_ZONE: ${REPORT_ZONE:-Europe/Paris}
+      APP_URL: ${APP_URL:-http://localhost:8090}
     ports:
       - "8084:8084"
 
   messaging-service:
+    <<: *backend
     build:
       context: .
       args:
         SERVICE_NAME: messaging-service
     container_name: sdfinance-messaging
-    restart: on-failure
-    depends_on:
-      mysql:
-        condition: service_healthy
-      kafka:
-        condition: service_started
     environment:
-      - DB_HOST=mysql
-      - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
+      <<: *backend-env
+      AUTH_SERVICE_URL: http://auth-service:8081
     ports:
       - "8085:8085"
 

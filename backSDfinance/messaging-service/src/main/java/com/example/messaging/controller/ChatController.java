@@ -5,6 +5,7 @@ import com.example.messaging.model.Discussion;
 import com.example.messaging.model.Message;
 import com.example.messaging.repository.DiscussionRepository;
 import com.example.messaging.repository.MessageRepository;
+import com.example.messaging.service.DiscussionService;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Controller;
@@ -34,8 +35,15 @@ public class ChatController {
         }
         
         String senderUsername = principal.getName();
+        if (payload.getDiscussionId() == null || payload.getContent() == null || payload.getContent().isBlank()) {
+            return;
+        }
         Discussion discussion = discussionRepository.findById(payload.getDiscussionId())
                 .orElseThrow(() -> new IllegalArgumentException("Discussion not found"));
+        // On ne peut écrire que dans la discussion générale ou dans ses propres conversations privées
+        if (!DiscussionService.canAccess(discussion, senderUsername)) {
+            throw new org.springframework.security.access.AccessDeniedException("Cette conversation ne vous concerne pas.");
+        }
 
         Message message = Message.builder()
                 .discussion(discussion)

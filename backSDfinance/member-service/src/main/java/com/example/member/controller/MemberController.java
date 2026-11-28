@@ -1,6 +1,8 @@
 package com.example.member.controller;
 
 import com.example.member.dto.CreateMemberRequest;
+import com.example.member.dto.AnnuaireEntryDto;
+import com.example.member.dto.LinkAccountRequest;
 import com.example.member.dto.MemberDto;
 import com.example.member.dto.MemberSummaryDto;
 import com.example.member.dto.UpdateMemberRequest;
@@ -23,6 +25,20 @@ public class MemberController {
     @PreAuthorize("hasAnyAuthority('PRESIDENT', 'LEADER')")
     public ResponseEntity<List<MemberDto>> getAll() {
         return ResponseEntity.ok(memberService.getAllMembers());
+    }
+
+    /** Retrouver un membre à partir de son nom (ex. : pour enregistrer un paiement). */
+    @GetMapping("/annuaire")
+    @PreAuthorize("hasAnyAuthority('PRESIDENT', 'TRESORIER_CAISSIER', 'COLLABORATOR', 'LEADER')")
+    public ResponseEntity<List<AnnuaireEntryDto>> annuaire(@RequestParam(required = false) String nom) {
+        return ResponseEntity.ok(memberService.searchAnnuaire(nom));
+    }
+
+    /** Rattacher (ou détacher) un compte de connexion à une fiche membre. */
+    @PutMapping("/{id}/compte")
+    @PreAuthorize("hasAnyAuthority('PRESIDENT', 'LEADER')")
+    public ResponseEntity<MemberDto> linkAccount(@PathVariable Long id, @RequestBody LinkAccountRequest request) {
+        return ResponseEntity.ok(memberService.linkAccount(id, request.getUsername()));
     }
 
     @GetMapping("/summary")

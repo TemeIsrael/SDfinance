@@ -20,14 +20,14 @@ public class ExpenseController {
 
     // ---------- READ ----------
     @GetMapping("/{eventId}/expenses")
-    @PreAuthorize("hasAnyAuthority('PRESIDENT','LEADER')")
+    @PreAuthorize("hasAnyAuthority('PRESIDENT','TRESORIER_CAISSIER','LEADER')")
     public List<ExpenseDto> getExpenses(@PathVariable("eventId") Long eventId) {
         return expenseService.getByEventId(eventId);
     }
 
     // ---------- CREATE ----------
     @PostMapping("/{eventId}/expenses")
-    @PreAuthorize("hasAnyAuthority('PRESIDENT','LEADER')")
+    @PreAuthorize("hasAuthority('PRESIDENT')")
     public ResponseEntity<ExpenseDto> createExpense(@PathVariable("eventId") Long eventId,
                                                     @RequestBody CreateExpenseRequest request) {
         ExpenseDto created = expenseService.create(eventId, request);
@@ -36,7 +36,7 @@ public class ExpenseController {
 
     // ---------- UPDATE ----------
     @PutMapping("/{eventId}/expenses/{expenseId}")
-    @PreAuthorize("hasAnyAuthority('PRESIDENT','LEADER')")
+    @PreAuthorize("hasAuthority('PRESIDENT')")
     public ResponseEntity<ExpenseDto> updateExpense(@PathVariable("eventId") Long eventId,
                                                     @PathVariable("expenseId") Long expenseId,
                                                     @RequestBody UpdateExpenseRequest request) {
@@ -46,7 +46,7 @@ public class ExpenseController {
 
     // ---------- DELETE ----------
     @DeleteMapping("/{eventId}/expenses/{expenseId}")
-    @PreAuthorize("hasAnyAuthority('PRESIDENT','LEADER')")
+    @PreAuthorize("hasAuthority('PRESIDENT')")
     public ResponseEntity<Void> deleteExpense(@PathVariable("eventId") Long eventId,
                                               @PathVariable("expenseId") Long expenseId) {
         expenseService.delete(eventId, expenseId);

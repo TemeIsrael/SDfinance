@@ -26,10 +26,6 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-security</artifactId>
     </dependency>
-    <dependency>
-      <groupId>org.springframework.kafka</groupId>
-      <artifactId>spring-kafka</artifactId>
-    </dependency>
       <dependency>
         <groupId>com.example</groupId>
         <artifactId>common</artifactId>
@@ -50,6 +46,26 @@
     <artifactId>mysql-connector-j</artifactId>
     <scope>runtime</scope>
   </dependency>
+    <!-- Envoi des rapports mensuels par e-mail -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-mail</artifactId>
+    </dependency>
+    <!-- Génération des rapports PDF -->
+    <dependency>
+      <groupId>com.github.librepdf</groupId>
+      <artifactId>openpdf</artifactId>
+      <version>1.3.30</version>
+    </dependency>
+    <!-- Migrations de schéma versionnées (remplace ddl-auto=update) -->
+    <dependency>
+      <groupId>org.flywaydb</groupId>
+      <artifactId>flyway-core</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.flywaydb</groupId>
+      <artifactId>flyway-mysql</artifactId>
+    </dependency>
   </dependencies>
   <build>
     <plugins>
@@ -60,6 +76,8 @@
         <configuration>
           <source>${java.version}</source>
           <target>${java.version}</target>
+          <!-- Indispensable avec Spring 6.1+ : conserve le nom des paramètres pour @PathVariable / @RequestParam -->
+          <parameters>true</parameters>
           <annotationProcessorPaths>
             <path>
               <groupId>org.projectlombok</groupId>

@@ -1,0 +1,7 @@
+# Les dépendances sont installées DANS l'image (binaires Linux) :
+# ne jamais y copier le node_modules local (binaires Windows / macOS).
+node_modules
+dist
+coverage
+.eslintcache
+*.log

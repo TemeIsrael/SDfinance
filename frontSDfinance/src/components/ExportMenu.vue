@@ -104,7 +104,7 @@ function handlePdfExport() {
   })
 }
 
-function handleOutsideClick(e) {
+function handleOutsideClick() {
   if (isOpen.value) {
     isOpen.value = false
   }

@@ -1,38 +1,46 @@
 <template>
   <div class="event-page">
-    <!-- Editor panel – only for leaders (top) -->
-    <section v-if="isLeader" class="event-editor">
-      <!-- Step 1: basic info -->
+    <!-- Création d'un événement : PRESIDENT uniquement (pour son groupe) -->
+    <section v-if="canManage" class="event-editor">
+      <!-- Étape 1 : informations générales -->
       <div v-if="!showExpenseForm">
         <h3>Créer un événement</h3>
         <input v-model="newEventTitle" placeholder="Titre" />
         <input v-model="newEventDate" type="date" />
         <input v-model="newEventLocation" placeholder="Lieu" />
-        <button @click="showExpenseForm = true" class="btn primary">Détails</button>
+        <textarea v-model="newEventDesc" placeholder="Description (facultatif)" rows="2"></textarea>
+        <button @click="passerAuxDepenses" class="btn primary">Détails</button>
       </div>
 
-      <!-- Step 2: add expenses before final creation -->
+      <!-- Étape 2 : dépenses prévues, enregistrées avec l'événement -->
       <div v-else class="expense-form">
-        <h4>Ajouter des dépenses</h4>
+        <h4>Ajouter des dépenses à « {{ newEventTitle }} »</h4>
         <div class="add-expense">
           <input v-model="newExpenseDesc" placeholder="Description" />
-          <input v-model.number="newExpenseAmt" type="number" placeholder="Montant" />
+          <input v-model.number="newExpenseAmt" type="number" min="0" placeholder="Montant" />
           <button @click="addTempExpense" class="btn primary">Ajouter</button>
         </div>
         <ul v-if="newExpenses.length > 0" class="temp-expenses">
           <li v-for="(exp, index) in newExpenses" :key="index">
-            {{ exp.description }} : {{ exp.amount }} FCFA
+            {{ exp.description }} : {{ formatCurrency(exp.amount) }}
+            <button type="button" class="lien-retirer" @click="newExpenses.splice(index, 1)">retirer</button>
           </li>
         </ul>
-        <button @click="createNewEvent" class="btn primary" style="margin-top:12px;">Créer</button>
+        <div class="actions">
+          <button @click="showExpenseForm = false" class="btn">Retour</button>
+          <button @click="createNewEvent" class="btn primary" :disabled="enCours">
+            {{ enCours ? 'Création…' : 'Créer' }}
+          </button>
+        </div>
       </div>
     </section>
 
-    <!-- List of past events (middle) -->
+    <!-- Liste des événements -->
     <section class="event-list">
       <header class="filter-bar">
         <input type="number" v-model="yearFilter" placeholder="Année" class="year-input" />
       </header>
+      <p v-if="filteredEvents.length === 0" class="vide">Aucun événement.</p>
       <div class="cards">
         <div
           v-for="ev in filteredEvents"
@@ -46,40 +54,82 @@
       </div>
     </section>
 
-<section v-if="activeEvent" class="expenses-section">
-  <div class="header-with-export">
-    <h4 style="margin: 0;">Détails de l'événement « {{ activeEvent.title }} »</h4>
-    <ExportMenu
-      :title="'Rapport Dépenses - ' + activeEvent.title"
-      :subtitle="'Date : ' + formatDate(activeEvent.startDate) + (activeEvent.location ? ' | Lieu : ' + activeEvent.location : '')"
-      :filename="'evenement_' + (activeEvent.id || 'depenses')"
-      :headers="['Description', 'Montant (FCFA)']"
-      :rows="expensesExportRows"
-      :summary="expensesExportSummary"
-      size="small"
-    />
-  </div>
-  <table class="table">
-    <thead>
-      <tr>
-        <th>Description</th>
-        <th>Montant (fcfa)</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr v-for="exp in filteredExpenses" :key="exp.id">
-        <td>{{ exp.description }}</td>
-        <td>{{ Number(exp.amount).toFixed(2) }}</td>
-      </tr>
-    </tbody>
-    <tfoot>
-      <tr>
-        <th>Total</th>
-        <th>{{ totalExpensesAmt.toFixed(2) }} FCFA</th>
-      </tr>
-    </tfoot>
-  </table>
-</section>
+    <section v-if="activeEvent" class="expenses-section">
+      <div class="header-with-export">
+        <h4 style="margin: 0">Détails de l'événement « {{ activeEvent.title }} »</h4>
+        <ExportMenu
+          :title="'Rapport Dépenses - ' + activeEvent.title"
+          :subtitle="'Date : ' + formatDate(activeEvent.startDate) + (activeEvent.location ? ' | Lieu : ' + activeEvent.location : '')"
+          :filename="'evenement_' + (activeEvent.id || 'depenses')"
+          :headers="['Description', 'Montant (FCFA)']"
+          :rows="expensesExportRows"
+          :summary="expensesExportSummary"
+          size="small"
+        />
+      </div>
+
+      <!-- Informations : modifiables par le président, en lecture seule pour les autres -->
+      <form v-if="canManage" class="edit-event" @submit.prevent="saveEventEdits">
+        <label>Titre <input v-model="editEventTitle" required /></label>
+        <label>Date <input v-model="editEventDate" type="date" /></label>
+        <label>Lieu <input v-model="editEventLocation" /></label>
+        <label class="large">Description <textarea v-model="editEventDesc" rows="2"></textarea></label>
+        <div class="actions">
+          <button type="button" class="btn danger" @click="supprimerEvenement">Supprimer l'événement</button>
+          <button type="submit" class="btn primary">Enregistrer les modifications</button>
+        </div>
+      </form>
+      <p v-else class="infos-event">
+        <span v-if="activeEvent.location">📍 {{ activeEvent.location }}</span>
+        <span v-if="activeEvent.description">{{ activeEvent.description }}</span>
+      </p>
+
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Description</th>
+            <th>Montant (FCFA)</th>
+            <th v-if="canManage">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-if="filteredExpenses.length === 0">
+            <td :colspan="canManage ? 3 : 2">Aucune dépense enregistrée.</td>
+          </tr>
+          <tr v-for="exp in filteredExpenses" :key="exp.id">
+            <template v-if="canManage && enEdition === exp.id">
+              <td><input v-model="brouillon.description" /></td>
+              <td><input v-model.number="brouillon.amount" type="number" min="0" /></td>
+              <td class="cell-actions">
+                <button type="button" class="btn primary" @click="saveExpense(exp)">Enregistrer</button>
+                <button type="button" class="btn" @click="enEdition = null">Annuler</button>
+              </td>
+            </template>
+            <template v-else>
+              <td>{{ exp.description }}</td>
+              <td>{{ formatCurrency(exp.amount) }}</td>
+              <td v-if="canManage" class="cell-actions">
+                <button type="button" class="btn" @click="modifierDepense(exp)">Modifier</button>
+                <button type="button" class="btn danger" @click="removeExpense(exp)">Supprimer</button>
+              </td>
+            </template>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <th>Total</th>
+            <th :colspan="canManage ? 2 : 1">{{ formatCurrency(totalExpensesAmt) }}</th>
+          </tr>
+        </tfoot>
+      </table>
+
+      <!-- Nouvelle dépense sur un événement existant -->
+      <form v-if="canManage" class="add-expense" @submit.prevent="createExpense">
+        <input v-model="expenseDesc" placeholder="Nouvelle dépense : description" />
+        <input v-model.number="expenseAmt" type="number" min="0" placeholder="Montant" />
+        <button type="submit" class="btn primary">Ajouter la dépense</button>
+      </form>
+    </section>
     <div v-else class="empty-state">Sélectionnez un événement</div>
   </div>
 </template>
@@ -87,15 +137,12 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { useAuthStore } from '@/stores/auth'
-import { useEvent } from '@/composable/useEvent'
+import { useEvent, versDateHeure } from '@/composable/useEvent'
+import { formatCurrency } from '@/data/financeData.js'
 import ExportMenu from '@/components/ExportMenu.vue'
 
-// Auth & role
-const { currentRole, state } = useAuthStore()
-const isLeader = computed(() => ['LEADER', 'PRESIDENT'].includes(currentRole.value)) // leaders (including presidents) can edit events
-const isPresident = computed(() => currentRole.value === 'PRESIDENT')
+const { state } = useAuthStore()
 
-// Composable API
 const {
   events,
   activeEvent,
@@ -105,59 +152,95 @@ const {
   addExpense,
   updateExpense,
   deleteExpense,
-  updateEvent,
   createEvent,
+  updateEvent,
+  deleteEvent,
+  canManage,
 } = useEvent()
 
-// Export computed properties
-const expensesExportRows = computed(() => {
-  return (filteredExpenses.value || []).map(exp => [
-    exp.description || '',
-    Number(exp.amount || 0).toFixed(2) + ' FCFA'
-  ])
-})
-
-const totalExpensesAmt = computed(() => {
-  return (filteredExpenses.value || []).reduce((sum, exp) => sum + Number(exp.amount || 0), 0)
-})
-
-const expensesExportSummary = computed(() => [
-  { label: 'Total Dépenses', value: totalExpensesAmt.value.toFixed(2) + ' FCFA' }
-])
-
-// UI state
+// ---- Filtres et totaux ----
 const yearFilter = ref('')
-const newExpenseDesc = ref('')
-const newExpenseAmt = ref(0)
+const filteredEvents = computed(() => {
+  if (!yearFilter.value) return events.value
+  return events.value.filter((ev) => new Date(ev.startDate).getFullYear() === Number(yearFilter.value))
+})
+const filteredExpenses = computed(() => expenses.value)
+const totalExpensesAmt = computed(() =>
+  (filteredExpenses.value || []).reduce((sum, exp) => sum + Number(exp.amount || 0), 0),
+)
 
-// Creation fields
+const expensesExportRows = computed(() =>
+  (filteredExpenses.value || []).map((exp) => [exp.description || '', formatCurrency(exp.amount)]),
+)
+const expensesExportSummary = computed(() => [{ label: 'Total Dépenses', value: formatCurrency(totalExpensesAmt.value) }])
+
+const formatDate = (dateStr) => (dateStr ? new Date(dateStr).toLocaleDateString('fr-FR') : '')
+
+onMounted(fetchEvents)
+
+// ---- Création (2 étapes) ----
 const newEventTitle = ref('')
 const newEventDate = ref('')
 const newEventDesc = ref('')
 const newEventLocation = ref('')
-// flag to toggle expense sub‑form during creation
 const showExpenseForm = ref(false)
-// temporary list of expenses before event is persisted
-const newExpenses = ref([])
-const editEventLocation = ref('')
+const newExpenses = ref([]) // dépenses saisies avant l'enregistrement de l'événement
+const newExpenseDesc = ref('')
+const newExpenseAmt = ref(null)
+const enCours = ref(false)
 
-// Editing fields (filled when an event is selected)
+const passerAuxDepenses = () => {
+  if (!newEventTitle.value.trim()) {
+    alert("Le titre de l'événement est obligatoire.")
+    return
+  }
+  showExpenseForm.value = true
+}
+
+const addTempExpense = () => {
+  if (!newExpenseDesc.value.trim() || !(newExpenseAmt.value > 0)) return
+  newExpenses.value.push({ description: newExpenseDesc.value.trim(), amount: newExpenseAmt.value })
+  newExpenseDesc.value = ''
+  newExpenseAmt.value = null
+}
+
+const createNewEvent = async () => {
+  if (!newEventTitle.value.trim()) return
+  enCours.value = true
+  try {
+    const created = await createEvent({
+      title: newEventTitle.value.trim(),
+      startDate: versDateHeure(newEventDate.value) ?? new Date().toISOString().slice(0, 19),
+      description: newEventDesc.value,
+      location: newEventLocation.value,
+      groupeId: Number(state.activeGroupeId || state.user?.groupeIds?.[0] || 1),
+    })
+    if (!created) return // l'erreur a déjà été affichée
+
+    for (const exp of newExpenses.value) {
+      await addExpense({ description: exp.description, amount: Number(exp.amount) }, created.id)
+    }
+    await selectEvent(created)
+
+    newEventTitle.value = ''
+    newEventDate.value = ''
+    newEventDesc.value = ''
+    newEventLocation.value = ''
+    newExpenses.value = []
+    showExpenseForm.value = false
+  } finally {
+    enCours.value = false
+  }
+}
+
+// ---- Modification / suppression de l'événement sélectionné ----
 const editEventTitle = ref('')
 const editEventDate = ref('')
 const editEventDesc = ref('')
+const editEventLocation = ref('')
 
-// Filters
-const filteredEvents = computed(() => {
-  if (!yearFilter.value) return events.value
-  return events.value.filter(ev => new Date(ev.startDate).getFullYear() === Number(yearFilter.value))
-})
-
-const filteredExpenses = computed(() => expenses.value)
-
-onMounted(() => fetchEvents())
-
-// When an event is selected, populate edit fields
-watch(activeEvent, ev => {
+watch(activeEvent, (ev) => {
+  enEdition.value = null
   if (ev) {
     editEventTitle.value = ev.title || ''
     editEventDate.value = ev.startDate ? ev.startDate.slice(0, 10) : ''
@@ -166,86 +249,60 @@ watch(activeEvent, ev => {
   }
 })
 
-const addTempExpense = () => {
-  if (!newExpenseDesc.value.trim() || !newExpenseAmt.value) return
-  newExpenses.value.push({
-    description: newExpenseDesc.value,
-    amount: newExpenseAmt.value
-  })
-  newExpenseDesc.value = ''
-  newExpenseAmt.value = 0
-}
-
-const createNewEvent = async () => {
-  if (!newEventTitle.value.trim()) return
-  const groupeId = Number(state.activeGroupeId || state.user?.groupeIds?.[0] || 1)
-  const payload = {
-    title: newEventTitle.value,
-    startDate: newEventDate.value ? new Date(newEventDate.value).toISOString() : new Date().toISOString(),
-    description: newEventDesc.value,
-    location: newEventLocation.value,
-    groupeId: groupeId
-  }
-  await createEvent(payload)
-  
-  // after creation, refresh list and set the newly created event as active
-  await fetchEvents()
-  const created = events.value[events.value.length - 1]
-  if (created) {
-    activeEvent.value = created
-    
-    // Add all temporary expenses
-    for (const exp of newExpenses.value) {
-      await addExpense({
-        description: exp.description,
-        amount: Number(exp.amount),
-        date: new Date().toISOString(),
-      })
-    }
-  }
-  
-  // reset form
-  newEventTitle.value = ''
-  newEventDate.value = ''
-  newEventDesc.value = ''
-  newEventLocation.value = ''
-  newExpenses.value = []
-  showExpenseForm.value = false
-}
-
 const saveEventEdits = async () => {
-  if (!activeEvent.value) return
-  const payload = {
-    title: editEventTitle.value,
-    startDate: editEventDate.value ? new Date(editEventDate.value).toISOString() : activeEvent.value.startDate,
+  if (!activeEvent.value || !editEventTitle.value.trim()) return
+  const ok = await updateEvent(activeEvent.value.id, {
+    title: editEventTitle.value.trim(),
+    startDate: versDateHeure(editEventDate.value) ?? activeEvent.value.startDate,
     description: editEventDesc.value,
     location: editEventLocation.value,
-  }
-  await updateEvent(activeEvent.value.id, payload)
+  })
+  if (ok) alert('Événement mis à jour.')
 }
 
-const formatDate = dateStr => (dateStr ? new Date(dateStr).toLocaleDateString() : '')
+const supprimerEvenement = async () => {
+  if (!activeEvent.value) return
+  if (!confirm(`Supprimer l'événement « ${activeEvent.value.title} » et toutes ses dépenses ?`)) return
+  await deleteEvent(activeEvent.value.id)
+}
+
+// ---- Dépenses d'un événement existant ----
+const expenseDesc = ref('')
+const expenseAmt = ref(null)
 
 const createExpense = async () => {
-  if (!newExpenseDesc.value.trim()) return
-  await addExpense({
-    description: newExpenseDesc.value,
-    amount: Number(newExpenseAmt.value),
-    date: new Date().toISOString(),
-  })
-  newExpenseDesc.value = ''
-  newExpenseAmt.value = 0
+  if (!expenseDesc.value.trim() || !(expenseAmt.value > 0)) {
+    alert('Indiquez une description et un montant supérieur à zéro.')
+    return
+  }
+  const created = await addExpense({ description: expenseDesc.value.trim(), amount: Number(expenseAmt.value) })
+  if (created) {
+    expenseDesc.value = ''
+    expenseAmt.value = null
+  }
 }
 
-const saveExpense = async exp => {
-  await updateExpense(exp.id, {
-    description: exp.description,
-    amount: Number(exp.amount),
+const enEdition = ref(null) // id de la dépense en cours de modification
+const brouillon = ref({ description: '', amount: 0 })
+
+const modifierDepense = (exp) => {
+  brouillon.value = { description: exp.description, amount: Number(exp.amount) }
+  enEdition.value = exp.id
+}
+
+const saveExpense = async (exp) => {
+  const ok = await updateExpense(exp.id, {
+    description: brouillon.value.description,
+    amount: Number(brouillon.value.amount),
     date: exp.date,
   })
+  if (ok) enEdition.value = null
 }
 
-const removeExpense = async id => await deleteExpense(id)
+const removeExpense = async (exp) => {
+  if (!confirm(`Supprimer la dépense « ${exp.description} » ?`)) return
+  await deleteExpense(exp.id)
+}
 </script>
 
 <style scoped>
@@ -330,5 +387,73 @@ const removeExpense = async id => await deleteExpense(id)
   padding-left: 20px;
   font-size: 0.9em;
   color: #555;
+}
+.event-editor input,
+.event-editor textarea,
+.edit-event input,
+.edit-event textarea {
+  width: 100%;
+  padding: 6px;
+  margin: 4px 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  font-family: inherit;
+}
+.edit-event {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+.edit-event label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.edit-event .large {
+  grid-column: 1 / -1;
+}
+.actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.cell-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.table td input {
+  width: 100%;
+  padding: 4px;
+}
+.infos-event {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 10px 0;
+  color: #475569;
+}
+.lien-retirer {
+  border: none;
+  background: none;
+  color: #b91c1c;
+  cursor: pointer;
+  text-decoration: underline;
+  font-size: 0.8rem;
+  margin-left: 6px;
+}
+.vide {
+  color: #64748b;
+  font-style: italic;
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 </style>

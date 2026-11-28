@@ -20,7 +20,9 @@ public class FinanceRecordDto {
     private BigDecimal montant;
     private LocalDate dateOperation;
     private String description;
+    private String motif;
     private String membreNom;
+    private Long membreId;
     private Long membreGroupeId;
     private Long groupeId;
     private LocalDateTime createdAt;

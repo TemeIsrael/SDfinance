@@ -8,8 +8,8 @@
     <form class="card" @submit.prevent="seConnecter">
       <h2>Connexion</h2>
 
-      <label for="username">Nom d'utilisateur</label>
-      <input type="text" id="username" v-model="form.username" placeholder="prenom nom" required />
+      <label for="username">Nom d'utilisateur ou e-mail</label>
+      <input type="text" id="username" v-model="form.username" placeholder="Prénom Nom ou adresse e-mail" required />
 
       <label for="password">Mot de passe</label>
       <div style="position: relative;">
@@ -43,6 +43,7 @@
 import { reactive, ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { api } from '@/services/api'
 
 const router = useRouter()
 const route = useRoute()
@@ -54,20 +55,19 @@ const form = reactive({
   groupe: '',
 })
 
-const error = ref('')
+// Redirection automatique après expiration du jeton (voir services/api.js)
+const error = ref(route.query.session === 'expiree' ? 'Votre session a expiré. Veuillez vous reconnecter.' : '')
 const showPassword = ref(false)
 
 const seConnecter = async () => {
   error.value = ''
     try {
-      const response = await fetch('/api/auth/login', {
+      const data = await api('/api/auth/login', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: form.username, password: form.password, groupe: form.groupe })
+        auth: false,
+        body: { username: form.username, password: form.password, groupe: form.groupe },
       })
-
-      if (response.ok) {
-        const data = await response.json()
+      {
         if (form.groupe && form.groupe !== '4' && data.groupeIds && data.groupeIds.length > 0) {
           const selectedGid = Number(form.groupe)
           if (!data.groupeIds.includes(selectedGid)) {
@@ -84,14 +84,10 @@ const seConnecter = async () => {
         } else {
           router.replace({ name: 'membres' })
         }
-      } else {
-        const errData = await response.json().catch(() => ({}))
-        const msg = errData.message || 'Échec de la connexion'
-        error.value = msg
       }
     } catch (err) {
       console.error('Erreur lors de la connexion', err)
-      error.value = 'Impossible de contacter le serveur d\'authentification.'
+      error.value = err.message || 'Échec de la connexion'
     }
 }
 </script>

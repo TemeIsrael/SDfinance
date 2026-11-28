@@ -1,7 +1,37 @@
 <template>
   <!-- Page discussion (style discussion.html) -->
   <div class="contenu">
+    <!-- Liste des conversations : discussion générale + conversations privées -->
+    <aside class="panneau-gauche">
+      <h3>Conversations</h3>
+      <div class="recherche">
+        <input v-model="recherche" type="search" placeholder="Rechercher une conversation" />
+      </div>
 
+      <div class="card-list">
+        <div
+          v-for="conv in conversationsFiltrees"
+          :key="conv.id"
+          class="card"
+          :class="{ active: activeDiscussion?.id === conv.id }"
+          @click="ouvrirConversation(conv)"
+        >
+          <div class="title">{{ conv.global ? '🌍 ' : '💬 ' }}{{ getDiscussionName(conv) }}</div>
+          <div class="bdy">{{ conv.lastMessagePreview || 'Aucun message' }}</div>
+        </div>
+        <p v-if="conversationsFiltrees.length === 0" class="bdy">Aucune conversation trouvée.</p>
+      </div>
+
+      <form class="nouvelle" @submit.prevent="creerDiscussion">
+        <h3>Nouvelle conversation</h3>
+        <input v-model="nouveauContact" list="contacts-messagerie" placeholder="Nom de la personne" autocomplete="off" />
+        <datalist id="contacts-messagerie">
+          <option v-for="c in contacts" :key="c" :value="c" />
+        </datalist>
+        <button class="btn" type="submit" :disabled="!nouveauContact.trim()">Écrire</button>
+        <small v-if="erreurContact" class="erreur">{{ erreurContact }}</small>
+      </form>
+    </aside>
 
     <!-- Zone de chat -->
     <div class="Discussion">
@@ -57,26 +87,32 @@ const {
   disconnect,
   selectDiscussion,
   sendMessage: sendChatMsg,
-  initGlobalDiscussion
+  initGlobalDiscussion,
+  contacts,
+  fetchContacts,
+  ouvrirConversationPrivee,
 } = useChat()
 
 const recherche = ref('')
 const messageInput = ref('')
 const nouveauContact = ref('')
+const erreurContact = ref('')
+
+/** Nom affiché : l'autre participant, ou « Discussion générale » (calculé par le backend). */
+const getDiscussionName = (conv) => conv?.interlocuteur || (conv?.global ? 'Discussion générale' : 'Conversation')
 
 const conversationsFiltrees = computed(() => {
-  if (!recherche.value) return discussions.value
-  return discussions.value.filter((c) => {
-    const nom = c.counterpartUsername || c.ownerUsername || 'Global'
-    return nom.toLowerCase().includes(recherche.value.toLowerCase())
-  })
+  const q = recherche.value.trim().toLowerCase()
+  if (!q) return discussions.value
+  return discussions.value.filter((c) => getDiscussionName(c).toLowerCase().includes(q))
 })
 
 onMounted(async () => {
   if (token) {
-    await fetchDiscussions(token)
-    await initGlobalDiscussion(token)
+    await fetchDiscussions()
+    await initGlobalDiscussion()
     connect(token)
+    fetchContacts()
   }
 })
 
@@ -84,12 +120,8 @@ onUnmounted(() => {
   disconnect()
 })
 
-const getDiscussionName = (conv) => {
-  return 'Discussion'
-}
-
 const ouvrirConversation = (conv) => {
-  selectDiscussion(conv, token)
+  selectDiscussion(conv)
 }
 
 const envoyerMessage = () => {
@@ -98,10 +130,17 @@ const envoyerMessage = () => {
   messageInput.value = ''
 }
 
-// La création de nouvelles discussions individuelles n'est plus nécessaire avec la discussion globale.
-// Fonction conservée pour compatibilité éventuelle, mais ne fait rien.
+/** Ouvre une conversation privée avec la personne saisie (ou la retrouve si elle existe déjà). */
 const creerDiscussion = async () => {
-  // No‑op for global discussion
+  const nom = nouveauContact.value.trim()
+  if (!nom) return
+  erreurContact.value = ''
+  try {
+    await ouvrirConversationPrivee(nom)
+    nouveauContact.value = ''
+  } catch (err) {
+    erreurContact.value = err.message
+  }
 }
 </script>
 
@@ -120,6 +159,52 @@ const creerDiscussion = async () => {
   flex-direction: column;
   gap: 8px;
   flex-shrink: 0;
+}
+
+.panneau-gauche {
+  overflow-y: auto;
+}
+
+.nouvelle {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.nouvelle input {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-family: 'Poppins', sans-serif;
+}
+
+.nouvelle .erreur {
+  color: #b91c1c;
+  font-size: 0.75rem;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+  .contenu {
+    flex-direction: column;
+    height: auto;
+  }
+
+  .panneau-gauche {
+    width: 100%;
+  }
+
+  .Discussion {
+    min-height: 60vh;
+  }
 }
 
 .panneau-gauche h3 {

@@ -19,8 +19,8 @@ public class FinanceController {
 
     @GetMapping("/records")
     @PreAuthorize("hasAnyAuthority('PRESIDENT', 'TRESORIER_CAISSIER', 'LEADER', 'MEMBRE', 'COLLABORATOR')")
-    public List<FinanceRecordDto> getRecords() {
-        return financeService.getRecords();
+    public List<FinanceRecordDto> getRecords(@RequestParam(required = false) String nom) {
+        return financeService.getRecords(nom);
     }
 
     @PostMapping("/records")

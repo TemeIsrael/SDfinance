@@ -81,6 +81,7 @@
 <script setup>
 import { reactive } from 'vue'
 import { useRouter } from 'vue-router'
+import { api } from '@/services/api'
 
 const router = useRouter()
 
@@ -108,6 +109,10 @@ function onPhotoSelected(event) {
 }
 
  const sInscrire = async () => {
+  if (form.role === 'LEADER' && !form.email.trim()) {
+    alert("L'e-mail est obligatoire pour un Leader : il sert à recevoir le rapport financier mensuel.")
+    return
+  }
   if (!form.nom.trim() || !form.prenom.trim() || !form.password) {
     alert('Veuillez remplir tous les champs obligatoires : Nom, Prénom et Mot de passe.')
     return
@@ -117,36 +122,28 @@ function onPhotoSelected(event) {
     const generatedUsername = `${form.prenom.trim()} ${form.nom.trim()}`
     const groupeIds = (form.role === 'LEADER' || form.groupe === '4') ? [] : [parseInt(form.groupe)]
 
-    // Envoi réel vers le backend
-    const response = await fetch('/api/auth/register', {
+    // L'e-mail est notamment utilisé pour envoyer le rapport financier mensuel aux leaders
+    await api('/api/auth/register', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+      auth: false,
+      body: {
         username: generatedUsername,
         password: form.password,
         role: form.role,
         groupeIds: groupeIds,
-        photoUrl: form.photoUrl
-      })
+        photoUrl: form.photoUrl,
+        email: form.email,
+      },
     })
 
-    if (response.ok) {
-      alert('Inscription réussie ! Vous pouvez maintenant vous connecter.')
-      router.push({
-        path: '/connexion',
-        query: { username: generatedUsername }
-      })
-    } else {
-      let errorMsg = "Échec de l'enregistrement"
-      try {
-        const errorData = await response.json()
-        errorMsg = errorData.message || errorMsg
-      } catch (e) {}
-      alert("Erreur lors de l'inscription : " + errorMsg)
-    }
+    alert('Inscription réussie ! Vous pouvez maintenant vous connecter.')
+    router.push({
+      path: '/connexion',
+      query: { username: generatedUsername },
+    })
   } catch (err) {
     console.error("Erreur d'inscription", err)
-    alert("Impossible de contacter le serveur d'authentification.")
+    alert("Erreur lors de l'inscription : " + (err.message || "échec de l'enregistrement"))
   }
 }
 </script>

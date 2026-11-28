@@ -30,7 +30,7 @@ public class EventController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyAuthority('PRESIDENT', 'TRESORIER_CAISSIER')")
+    @PreAuthorize("hasAnyAuthority('PRESIDENT', 'TRESORIER_CAISSIER', 'LEADER')")
     public EventDto getById(@PathVariable("id") Long id) {
         return eventService.getById(id);
     }
@@ -43,7 +43,7 @@ public class EventController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyAuthority('PRESIDENT','LEADER')")
+    @PreAuthorize("hasAuthority('PRESIDENT')")
     public ResponseEntity<EventDto> update(@PathVariable("id") Long id, @RequestBody UpdateEventRequest request) {
         EventDto updated = eventService.update(id, request);
         return ResponseEntity.ok(updated);

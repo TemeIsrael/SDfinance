@@ -19,4 +19,5 @@ public class RegisterRequest {
     @Builder.Default
     private List<Long> groupeIds = new ArrayList<>();
     private String photoUrl;
+    private String email;
 }

@@ -1,5 +1,6 @@
 package com.example.member.service;
 
+import com.example.common.exception.NotFoundException;
 import com.example.common.model.UserRole;
 import com.example.common.security.SecurityContextHelper;
 import com.example.member.dto.*;
@@ -86,7 +87,7 @@ public class AttendanceService {
      */
     public AttendanceSessionDto getSessionById(Long sessionId) {
         AttendanceSession session = sessionRepository.findById(sessionId)
-                .orElseThrow(() -> new RuntimeException("Session non trouvée : " + sessionId));
+                .orElseThrow(() -> new NotFoundException("Session non trouvée : " + sessionId));
 
         securityHelper.requireGroupeAccess(session.getGroupeId());
         return toSessionDto(session);
@@ -97,7 +98,7 @@ public class AttendanceService {
      */
     public List<AttendanceRecordDto> getSessionRecords(Long sessionId) {
         AttendanceSession session = sessionRepository.findById(sessionId)
-                .orElseThrow(() -> new RuntimeException("Session non trouvée : " + sessionId));
+                .orElseThrow(() -> new NotFoundException("Session non trouvée : " + sessionId));
 
         securityHelper.requireGroupeAccess(session.getGroupeId());
 
@@ -132,7 +133,7 @@ public class AttendanceService {
         securityHelper.requireRole(UserRole.PRESIDENT);
 
         AttendanceSession session = sessionRepository.findById(sessionId)
-                .orElseThrow(() -> new RuntimeException("Session non trouvée : " + sessionId));
+                .orElseThrow(() -> new NotFoundException("Session non trouvée : " + sessionId));
 
         securityHelper.requireGroupeAccess(session.getGroupeId());
 
@@ -180,7 +181,7 @@ public class AttendanceService {
         securityHelper.requireRole(UserRole.PRESIDENT);
 
         AttendanceSession session = sessionRepository.findById(sessionId)
-                .orElseThrow(() -> new RuntimeException("Session non trouvée : " + sessionId));
+                .orElseThrow(() -> new NotFoundException("Session non trouvée : " + sessionId));
 
         securityHelper.requireGroupeAccess(session.getGroupeId());
         session.setCloturee(true);

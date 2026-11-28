@@ -1,8 +1,10 @@
 import { ref } from 'vue';
+import { apiGet, apiPost } from '@/services/api';
 
 const discussions = ref([]);
 const activeDiscussionMessages = ref([]);
 const activeDiscussion = ref(null);
+const contacts = ref([]);
 const socket = ref(null);
 const isConnected = ref(false);
 let currentSubscriptionId = null;
@@ -44,14 +46,11 @@ function buildFrame(command, headers, body = '') {
 
 export const useChat = () => {
 
-  const fetchDiscussions = async (token) => {
+  // Le jeton n'est plus passé en paramètre aux appels REST : le client API le lit dans le store.
+  // Il reste nécessaire pour l'authentification STOMP (connect).
+  const fetchDiscussions = async () => {
     try {
-      const res = await fetch('/api/messaging/discussions', {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (res.ok) {
-        discussions.value = await res.json();
-      }
+      discussions.value = await apiGet('/api/messaging/discussions');
     } catch (err) {
       console.error('Failed to fetch discussions:', err);
     }
@@ -87,7 +86,12 @@ export const useChat = () => {
         if (activeDiscussion.value) {
           subscribeToDiscussion(activeDiscussion.value.id);
         }
+      } else if (frame.command === 'ERROR') {
+        // Ex. : abonnement refusé à une conversation dont on ne fait pas partie
+        console.warn('Erreur STOMP :', frame.headers.message || frame.body);
       } else if (frame.command === 'MESSAGE') {
+        // Ignore un message arrivé sur l'abonnement d'une conversation qu'on vient de quitter
+        if (frame.headers.subscription && frame.headers.subscription !== currentSubscriptionId) return;
         try {
           const msg = JSON.parse(frame.body);
           activeDiscussionMessages.value.push(msg);
@@ -136,16 +140,11 @@ export const useChat = () => {
     socket.value.send(sub);
   };
 
-  const selectDiscussion = async (discussion, token) => {
+  const selectDiscussion = async (discussion) => {
     activeDiscussion.value = discussion;
     activeDiscussionMessages.value = [];
     try {
-      const res = await fetch(`/api/messaging/discussions/${discussion.id}/messages`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (res.ok) {
-        activeDiscussionMessages.value = await res.json();
-      }
+      activeDiscussionMessages.value = await apiGet(`/api/messaging/discussions/${discussion.id}/messages`);
     } catch (err) {
       console.error('Failed to load messages history:', err);
     }
@@ -169,24 +168,34 @@ export const useChat = () => {
     socket.value.send(frame);
   };
 
-  const initGlobalDiscussion = async (token) => {
+  /** Comptes avec qui ouvrir une conversation privée (tous sauf soi-même). */
+  const fetchContacts = async () => {
     try {
-      const res = await fetch('/api/messaging/discussions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({})
-      });
-      if (res.ok) {
-        const global = await res.json();
-        const exists = discussions.value.find(d => d.id === global.id);
-        if (!exists) {
-          discussions.value.unshift(global);
-        }
-        await selectDiscussion(global, token);
+      contacts.value = await apiGet('/api/messaging/contacts');
+    } catch (err) {
+      contacts.value = [];
+      console.warn('Liste des contacts indisponible :', err.message);
+    }
+  };
+
+  /** Ouvre (ou retrouve) la conversation privée avec un compte, puis l'affiche. */
+  const ouvrirConversationPrivee = async (username) => {
+    const discussion = await apiPost('/api/messaging/discussions', { counterpartUsername: username });
+    if (!discussions.value.find(d => d.id === discussion.id)) {
+      discussions.value.push(discussion);
+    }
+    await selectDiscussion(discussion);
+    return discussion;
+  };
+
+  const initGlobalDiscussion = async () => {
+    try {
+      const global = await apiPost('/api/messaging/discussions', {});
+      const exists = discussions.value.find(d => d.id === global.id);
+      if (!exists) {
+        discussions.value.unshift(global);
       }
+      await selectDiscussion(global);
     } catch (err) {
       console.error('Failed to initialize global discussion:', err);
     }
@@ -202,6 +211,9 @@ export const useChat = () => {
     disconnect,
     selectDiscussion,
     sendMessage,
-    initGlobalDiscussion
+    initGlobalDiscussion,
+    contacts,
+    fetchContacts,
+    ouvrirConversationPrivee
   };
 };

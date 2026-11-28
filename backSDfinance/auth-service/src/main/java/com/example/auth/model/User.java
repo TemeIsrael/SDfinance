@@ -81,6 +81,11 @@ public class User implements UserDetails {
     @Builder.Default
     private List<Long> groupeIds = new ArrayList<>();
 
-    @Column(name = "photo_url")
+    /** Photo de profil encodée en data-URL base64 (peut dépasser 255 caractères, d'où MEDIUMTEXT). */
+    @Column(name = "photo_url", columnDefinition = "MEDIUMTEXT")
     private String photoUrl;
+
+    /** Adresse e-mail : utilisée notamment pour envoyer le rapport mensuel aux leaders. */
+    @Column(name = "email")
+    private String email;
 }

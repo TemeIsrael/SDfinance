@@ -24,4 +24,6 @@ public class CreateMemberRequest {
     private String photoUrl;
     private Long groupeId;
     private LocalDate dateAjout;
+    /** Compte de connexion rattaché (facultatif) */
+    private String username;
 }

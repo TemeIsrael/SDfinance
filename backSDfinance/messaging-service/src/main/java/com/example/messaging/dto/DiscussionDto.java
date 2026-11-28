@@ -12,4 +12,8 @@ public class DiscussionDto {
     private String counterpartUsername;
     private String lastMessagePreview;
     private int messageCount;
+    /** Vrai pour la discussion générale, ouverte à tous */
+    private boolean global;
+    /** Nom affiché : l'autre participant, ou « Discussion générale » */
+    private String interlocuteur;
 }

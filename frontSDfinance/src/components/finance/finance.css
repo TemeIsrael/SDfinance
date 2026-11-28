@@ -1,0 +1,292 @@
+.gestion-transactions {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 10px;
+  width: 100%;
+}
+
+.solde-zone {
+  background: var(--primary);
+  border-radius: var(--radius);
+  padding: 14px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+}
+
+.solde-zone h3 {
+  text-align: center;
+  margin-bottom: 8px;
+  color: white;
+}
+
+.containerSolde {
+  display: flex;
+  gap: 20px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.entree,
+.sorties {
+  width: min(180px, 100%);
+  min-height: 80px;
+  border-radius: 10px;
+  background: white;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.montant {
+  font-weight: 700;
+  color: var(--primary-dark);
+}
+
+.transaction,
+.detail1 {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.AjoutTrans {
+  width: min(220px, 100%);
+  background: var(--primary);
+  border-radius: var(--radius);
+  padding: 12px;
+  flex-shrink: 0;
+}
+
+.AjoutTrans h4 {
+  text-align: center;
+  margin-bottom: 6px;
+}
+
+.AfficTrans {
+  flex: 1;
+  background: linear-gradient(135deg, rgb(207, 232, 239), var(--primary));
+  border-radius: var(--radius);
+  padding: 10px;
+  overflow-x: auto;
+}
+
+.pourAjout {
+  display: flex;
+  justify-content: center;
+  margin-top: 10px;
+}
+
+label {
+  display: block;
+  margin-top: 10px;
+  font-weight: 600;
+  color: black;
+  font-size: 0.85rem;
+}
+
+input,
+select {
+  width: 100%;
+  padding: 8px;
+  margin-top: 4px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-family: 'Poppins', sans-serif;
+}
+
+.input-annee {
+  min-width: 140px;
+  max-width: 180px;
+}
+
+.input-annee {
+  min-width: 140px;
+  max-width: 180px;
+}
+
+.btn {
+  border: none;
+  padding: 6px 18px;
+  color: aliceblue;
+  background-color: var(--primary-dark);
+  cursor: pointer;
+  border-radius: var(--radius);
+  transition: all 0.5s;
+  font-family: 'Poppins', sans-serif;
+}
+
+.btn:hover {
+  background-color: black;
+}
+
+.table {
+  width: 100%;
+  background: white;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  border: 1px solid black;
+  padding: 6px;
+  text-align: center;
+  font-size: 0.85rem;
+}
+
+th {
+  background-color: rgb(148, 74, 74);
+  color: white;
+}
+
+/* caisses */
+.gestion-caisses {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--primary);
+  border-radius: var(--radius);
+  padding: 12px;
+}
+
+.gestion-caisses h3 {
+  color: white;
+}
+
+.cards-caisses {
+  list-style: none;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 8px 0;
+  scroll-snap-type: x proximity;
+}
+
+.card-caisse {
+  min-width: 160px;
+  scroll-snap-align: start;
+  border: 1px solid #ccc;
+  border-radius: 10px;
+  background: white;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 8px;
+  transition: 0.3s;
+}
+
+.card-caisse:hover,
+.card-caisse.active {
+  background: var(--primary-dark);
+  color: white;
+  border-color: var(--primary-dark);
+}
+
+.card-caisse p {
+  font-size: 13px;
+  font-weight: bold;
+  color: #444;
+  margin-top: 4px;
+}
+
+.card-caisse.active p,
+.card-caisse:hover p {
+  color: white;
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.detail h2 {
+  color: white;
+}
+
+.filtres {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.filtre-btn {
+  border: none;
+  background: white;
+  color: var(--primary-dark);
+  padding: 6px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.filtre-btn.actif {
+  background: var(--primary-dark);
+  color: white;
+}
+
+.header-with-export {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (max-width: 768px) {
+  .gestion-transactions {
+    padding: 6px;
+  }
+
+  .containerSolde {
+    gap: 10px;
+  }
+
+  .entree,
+  .sorties,
+  .AjoutTrans {
+    width: 100%;
+  }
+
+  .transaction,
+  .detail1 {
+    flex-direction: column;
+  }
+
+  .AfficTrans {
+    min-width: 0;
+  }
+
+  .table {
+    font-size: 0.8rem;
+  }
+
+  th,
+  td {
+    padding: 4px;
+    white-space: nowrap;
+  }
+}
+
+.erreur-chargement {
+  background: #fee2e2;
+  color: #991b1b;
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  font-weight: 600;
+}
+
+.lien-membre {
+  display: block;
+  font-size: 0.75rem;
+  margin-top: 2px;
+  color: #14532d;
+}
+
+.lien-membre.libre {
+  color: #475569;
+}

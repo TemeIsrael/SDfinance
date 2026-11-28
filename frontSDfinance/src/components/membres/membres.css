@@ -1,0 +1,331 @@
+.header-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.tab-btn {
+  padding: 8px 16px;
+  border: none;
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+  border-radius: 20px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.3s;
+}
+
+.tab-btn.active, .tab-btn:hover {
+  background: white;
+  color: var(--primary-dark);
+}
+
+.form-hint {
+  color: white;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.container {
+  margin-top: 10px;
+  padding: 18px;
+  background: var(--primary);
+  width: 100%;
+  max-width: 720px;
+  margin-left: auto;
+  margin-right: auto;
+  border-radius: var(--radius);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+}
+
+.container h2 {
+  text-align: center;
+  margin-bottom: 14px;
+  color: white;
+}
+
+.pourAjout {
+  display: flex;
+  justify-content: center;
+  margin-top: 10px;
+}
+
+.menu {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.table {
+  width: 100%;
+  background: white;
+  margin: 6px 0;
+  border: 1px solid #ccc;
+  border-collapse: collapse;
+}
+
+th, td {
+  border: 1px solid black;
+  padding: 8px;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+th {
+  background-color: rgb(148, 74, 74);
+  color: white;
+}
+
+.avatar-cell {
+  width: 46px;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.avatar-img {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--primary-dark);
+  display: block;
+  margin: 0 auto;
+}
+
+.avatar-placeholder {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--primary-dark);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 0.9rem;
+  margin: 0 auto;
+}
+
+.btn {
+  border: none;
+  padding: 8px 16px;
+  color: aliceblue;
+  background-color: var(--primary-dark);
+  cursor: pointer;
+  border-radius: var(--radius);
+  transition: all 0.3s;
+  font-family: 'Poppins', sans-serif;
+  font-weight: 600;
+}
+
+.btn:hover {
+  background-color: black;
+}
+
+.btn-success {
+  background-color: #22c55e;
+}
+.btn-success:hover {
+  background-color: #16a34a;
+}
+
+.btn-warning {
+  background-color: #eab308;
+  color: black;
+}
+.btn-warning:hover {
+  background-color: #ca8a04;
+}
+
+.btn-small {
+  padding: 4px 10px;
+  font-size: 0.85rem;
+}
+
+input, select {
+  width: 100%;
+  outline-color: black;
+  padding: 8px;
+  margin: 4px 0;
+  border-radius: var(--radius);
+  border: 1px solid #cbd5e1;
+  font-family: 'Poppins', sans-serif;
+}
+
+.field-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: white;
+  font-weight: 600;
+}
+
+/* Styles pour la section d'appel */
+.attendance-section {
+  color: white;
+}
+
+.card-form {
+  background: white;
+  color: black;
+  padding: 14px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+}
+
+.card-form h3 {
+  margin-bottom: 10px;
+  color: var(--primary-dark);
+}
+
+.form-group {
+  margin-bottom: 10px;
+}
+
+.form-group label {
+  display: block;
+  font-weight: 600;
+  font-size: 0.85rem;
+  margin-bottom: 2px;
+}
+
+.sessions-list h3 {
+  margin-bottom: 10px;
+}
+
+.empty-msg {
+  text-align: center;
+  font-style: italic;
+  opacity: 0.8;
+}
+
+.session-card {
+  background: white;
+  color: black;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.session-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.badge-type {
+  display: inline-block;
+  margin-left: 8px;
+  background: #e2e8f0;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.badge-status {
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.badge-status.open { background: #dcfce7; color: #15803d; }
+.badge-status.closed { background: #fee2e2; color: #b91c1c; }
+
+.session-details {
+  margin: 8px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.stats-pills {
+  display: flex;
+  gap: 6px;
+}
+
+.pill {
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.pill.present { background: #dcfce7; color: #166534; }
+.pill.absent { background: #fee2e2; color: #991b1b; }
+.pill.pending { background: #fef3c7; color: #92400e; }
+
+.feuille-appel {
+  margin-top: 14px;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 10px;
+}
+
+.presence-toggle {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.btn-toggle {
+  padding: 4px 10px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.btn-toggle.btn-present {
+  background: #22c55e;
+  color: white;
+  border-color: #16a34a;
+}
+
+.btn-toggle.btn-absent {
+  background: #ef4444;
+  color: white;
+  border-color: #dc2626;
+}
+
+.batch-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+.header-with-export {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.warn-msg {
+  color: #b91c1c;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.compte-select {
+  min-width: 150px;
+  margin: 0;
+  padding: 4px;
+  font-size: 0.8rem;
+}
+
+.compte-lie {
+  font-size: 0.8rem;
+  color: #14532d;
+}
+
+.compte-aucun {
+  font-size: 0.8rem;
+  color: #64748b;
+  font-style: italic;
+}

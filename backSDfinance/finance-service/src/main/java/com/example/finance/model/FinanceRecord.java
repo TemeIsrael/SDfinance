@@ -9,7 +9,9 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "finance_records", indexes = {
         @Index(name = "idx_finance_groupe", columnList = "groupe_id"),
-        @Index(name = "idx_finance_caisse", columnList = "caisse_id")
+        @Index(name = "idx_finance_caisse", columnList = "caisse_id"),
+        @Index(name = "idx_finance_membre", columnList = "membre_id"),
+        @Index(name = "idx_finance_date", columnList = "date_operation")
 })
 @Data
 @Builder
@@ -43,8 +45,23 @@ public class FinanceRecord {
     @Column(length = 512)
     private String description;
 
+    /** Motif d'une transaction de caisse (ex. FACTURES, TRANSPORT_DES_MEMBRES, DIMES) */
+    @Column(name = "motif", length = 100)
+    private String motif;
+
+    /**
+     * Nom du membre tel que saisi : conservé pour pouvoir retrouver un paiement à partir d'un nom
+     * (y compris pour une personne qui n'a pas de fiche membre).
+     */
     @Column(name = "membre_nom")
     private String membreNom;
+
+    /**
+     * Identifiant de la fiche membre (member-service) : lien fiable utilisé pour qu'un MEMBRE
+     * retrouve ses propres paiements, insensible aux homonymes et aux fautes de frappe.
+     */
+    @Column(name = "membre_id")
+    private Long membreId;
 
     @Column(name = "membre_groupe_id")
     private Long membreGroupeId;

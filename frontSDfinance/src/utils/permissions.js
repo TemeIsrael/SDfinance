@@ -25,6 +25,10 @@ export const PERMISSIONS = {
     canView: [ROLES.PRESIDENT, ROLES.TRESORIER_CAISSIER, ROLES.LEADER], // Tresorier pour la finance liée
     canManage: [ROLES.PRESIDENT],
   },
+  reports: {
+    // Rapports financiers mensuels : réservés aux leaders (les « administrateurs » de l'église)
+    canView: [ROLES.LEADER],
+  },
   messaging: {
     // Tous ont accès à leur propre messagerie pour communiquer avec les autres
     canUse: [ROLES.ADMIN, ROLES.LEADER, ROLES.PRESIDENT, ROLES.TRESORIER_CAISSIER, ROLES.MEMBRE, ROLES.COLLABORATOR],

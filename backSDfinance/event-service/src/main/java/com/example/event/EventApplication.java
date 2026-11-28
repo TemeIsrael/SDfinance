@@ -2,10 +2,11 @@ package com.example.event;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration;
 import org.springframework.context.annotation.ComponentScan;
 
-@SpringBootApplication
-@ComponentScan(basePackages = {"com.example.event", "com.example.common", "com.example.auth"})
+@SpringBootApplication(exclude = UserDetailsServiceAutoConfiguration.class) // authentification par JWT uniquement
+@ComponentScan(basePackages = {"com.example.event", "com.example.common"})
 public class EventApplication {
     public static void main(String[] args) {
         SpringApplication.run(EventApplication.class, args);

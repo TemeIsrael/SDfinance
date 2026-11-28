@@ -28,7 +28,7 @@ public class AuthController {
     @PostMapping("/register")
     public ResponseEntity<AuthResponse> register(@RequestBody RegisterRequest request) {
         User user = userService.register(request.getUsername(), request.getPassword(),
-                request.getRole(), request.getGroupeIds(), request.getPhotoUrl());
+                request.getRole(), request.getGroupeIds(), request.getPhotoUrl(), request.getEmail());
         String token = jwtUtil.generateToken(user.getUsername(), user.getRole().name(), user.getGroupeIds());
         return ResponseEntity.ok(AuthResponse.builder()
                 .token(token)
@@ -64,10 +64,12 @@ public class AuthController {
                     .role(user.getRole().name())
                     .groupeIds(user.getGroupeIds())
                     .build());
-        } catch (org.springframework.security.authentication.InternalAuthenticationServiceException e) {
-            return ResponseEntity.status(401).body(java.util.Map.of("message", "L'utilisateur n'existe pas en base de données."));
-        } catch (org.springframework.security.authentication.BadCredentialsException e) {
-            return ResponseEntity.status(401).body(java.util.Map.of("message", "Mot de passe incorrect."));
+        } catch (org.springframework.security.authentication.InternalAuthenticationServiceException
+                 | org.springframework.security.authentication.BadCredentialsException e) {
+            // Spring renvoie la même erreur pour un compte inexistant et un mauvais mot de passe :
+            // on ne prétend donc pas savoir lequel des deux est faux.
+            return ResponseEntity.status(401).body(java.util.Map.of("message",
+                    "Identifiant ou mot de passe incorrect. L'identifiant est votre nom d'utilisateur (« Prénom Nom ») ou votre e-mail."));
         } catch (Exception e) {
             return ResponseEntity.status(401).body(java.util.Map.of("message", "Échec de l'authentification."));
         }

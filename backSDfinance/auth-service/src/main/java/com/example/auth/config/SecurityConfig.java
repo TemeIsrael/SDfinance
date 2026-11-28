@@ -26,7 +26,10 @@ public class SecurityConfig {
         http.csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(auth -> auth
+            .requestMatchers("/api/auth/comptes").authenticated()
             .requestMatchers("/api/auth/**").permitAll()
+            // Appels de service à service : protégés par le jeton interne (InternalApiGuard)
+            .requestMatchers("/internal/**").permitAll()
             .requestMatchers("/actuator/**").permitAll()
             .anyRequest().authenticated());
         http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

@@ -9,4 +9,10 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  // Tests unitaires (npm test) : logique pure, sans navigateur
+  test: {
+    environment: 'node',
+    setupFiles: ['./src/test/setup.js'],
+    include: ['src/**/*.test.js'],
+  },
 })
