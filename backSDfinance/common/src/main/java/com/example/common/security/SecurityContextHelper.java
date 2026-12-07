@@ -80,13 +80,15 @@ public class SecurityContextHelper {
         return role != null && role.isGroupScoped();
     }
 
+    /**
+     * Seul le LEADER voit tous les groupes. Les autres rôles n'accèdent qu'aux groupes
+     * de leur compte : un compte rattaché à aucun groupe n'accède donc à aucun groupe.
+     */
     public boolean hasAccessToGroup(Long targetGroupeId) {
         if (isAdmin()) return false;
-        if (isLeader()) return true; 
+        if (isLeader()) return true;
         if (targetGroupeId == null) return false;
-        List<Long> userGroupIds = getCurrentGroupIds();
-        if (userGroupIds == null || userGroupIds.isEmpty()) return true;
-        return userGroupIds.stream().anyMatch(id -> id.equals(targetGroupeId));
+        return getCurrentGroupIds().contains(targetGroupeId);
     }
 
     public void requireGroupeAccess(Long targetGroupeId) {

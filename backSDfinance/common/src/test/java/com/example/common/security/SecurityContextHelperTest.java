@@ -54,6 +54,20 @@ class SecurityContextHelperTest {
     }
 
     @Test
+    void unCompteSansGroupeNAccedeAAucunGroupe() {
+        for (UserRole role : List.of(UserRole.PRESIDENT, UserRole.TRESORIER_CAISSIER, UserRole.MEMBRE)) {
+            loginAs(role, List.of());
+            assertThat(helper.hasAccessToGroup(1L)).as(role.name()).isFalse();
+            assertThatThrownBy(() -> helper.requireGroupeAccess(1L)).isInstanceOf(AccessDeniedException.class);
+        }
+    }
+
+    @Test
+    void sansAuthentificationAucunGroupe() {
+        assertThat(helper.hasAccessToGroup(1L)).isFalse();
+    }
+
+    @Test
     void requireRoleExigeLeRoleExact() {
         loginAs(UserRole.TRESORIER_CAISSIER, List.of(1L));
         assertThat(helper.getCurrentRole()).isEqualTo(UserRole.TRESORIER_CAISSIER);
