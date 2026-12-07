@@ -15,6 +15,19 @@ x-backend: &backend
     JWT_SECRET: ${JWT_SECRET:?Définissez JWT_SECRET dans backSDfinance/.env}
     INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?Définissez INTERNAL_API_TOKEN dans backSDfinance/.env}
 
+# Envoi d'e-mails (rapports mensuels, mot de passe oublié) : Mailpit par défaut,
+# un vrai serveur SMTP si les variables MAIL_* sont renseignées dans .env.
+x-mail-env: &mail-env
+  MAIL_HOST: ${MAIL_HOST:-mailpit}
+  MAIL_PORT: ${MAIL_PORT:-1025}
+  MAIL_USERNAME: ${MAIL_USERNAME:-}
+  MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+  MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-false}
+  MAIL_STARTTLS: ${MAIL_STARTTLS:-false}
+  MAIL_FROM: ${MAIL_FROM:-SDfinance <rapports@sdfinance.local>}
+  # Adresse de l'application citée dans les e-mails
+  APP_URL: ${APP_URL:-http://localhost:8090}
+
 services:
   mysql:
     image: mysql:8.0
@@ -33,7 +46,7 @@ services:
       timeout: 5s
       retries: 30
 
-  # Boîte e-mail de test : capte tous les e-mails envoyés (rapports mensuels) sans les délivrer.
+  # Boîte e-mail de test : capte tous les e-mails envoyés (rapports, mot de passe oublié) sans les délivrer.
   # Interface web : http://localhost:8025. En production, renseigner un vrai SMTP dans .env (MAIL_HOST…).
   mailpit:
     image: axllent/mailpit:v1.21
@@ -48,6 +61,8 @@ services:
       args:
         SERVICE_NAME: auth-service
     container_name: sdfinance-auth
+    environment:
+      <<: [*backend-env, *mail-env]
     ports:
       - "8086:8081"
 
@@ -79,18 +94,10 @@ services:
         SERVICE_NAME: finance-service
     container_name: sdfinance-finance
     environment:
-      <<: *backend-env
+      <<: [*backend-env, *mail-env]
       MEMBER_SERVICE_URL: http://member-service:8082
       AUTH_SERVICE_URL: http://auth-service:8081
-      MAIL_HOST: ${MAIL_HOST:-mailpit}
-      MAIL_PORT: ${MAIL_PORT:-1025}
-      MAIL_USERNAME: ${MAIL_USERNAME:-}
-      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
-      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-false}
-      MAIL_STARTTLS: ${MAIL_STARTTLS:-false}
-      MAIL_FROM: ${MAIL_FROM:-SDfinance <rapports@sdfinance.local>}
       REPORT_ZONE: ${REPORT_ZONE:-Europe/Paris}
-      APP_URL: ${APP_URL:-http://localhost:8090}
     ports:
       - "8084:8084"
 

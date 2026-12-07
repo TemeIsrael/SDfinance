@@ -88,11 +88,25 @@ public class UserService implements UserDetailsService {
      */
     @Override
     public UserDetails loadUserByUsername(String identifiant) throws UsernameNotFoundException {
+        return findByIdentifiant(identifiant)
+                .orElseThrow(() -> new UsernameNotFoundException("Aucun compte pour : " + identifiant));
+    }
+
+    /** Compte désigné par son nom d'utilisateur, ou par son e-mail s'il désigne un seul compte. */
+    public java.util.Optional<User> findByIdentifiant(String identifiant) {
         String id = identifiant == null ? "" : identifiant.trim();
+        if (id.isEmpty()) return java.util.Optional.empty();
         return userRepository.findByUsername(id).or(() -> {
             List<User> parEmail = id.contains("@") ? userRepository.findByEmailIgnoreCase(id) : List.of();
             return parEmail.size() == 1 ? java.util.Optional.of(parEmail.get(0)) : java.util.Optional.empty();
-        }).orElseThrow(() -> new UsernameNotFoundException("Aucun compte pour : " + id));
+        });
+    }
+
+    /** Remplace le mot de passe d'un compte (réinitialisation par lien e-mail). */
+    @Transactional
+    public void changerMotDePasse(User user, String nouveauMotDePasse) {
+        user.setPasswordHash(passwordEncoder.encode(nouveauMotDePasse));
+        userRepository.save(user);
     }
 
     private static AccountDto toAccount(User u) {

@@ -18,6 +18,17 @@ const routes = [
     name: 'inscription',
   },
   {
+    path: '/mot-de-passe-oublie',
+    component: () => import('@/pages/MotDePasseOubliePage.vue'),
+    name: 'mot-de-passe-oublie',
+  },
+  {
+    // Ouverte depuis le lien reçu par e-mail : /reinitialisation?jeton=…
+    path: '/reinitialisation',
+    component: () => import('@/pages/ReinitialisationPage.vue'),
+    name: 'reinitialisation',
+  },
+  {
     path: '/accueil',
     component: () => import('@/pages/HomePage.vue'),
     name: 'home',

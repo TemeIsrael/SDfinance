@@ -49,6 +49,15 @@ Pour recevoir le rapport mensuel, un **Leader** doit renseigner son **e-mail** �
 - **En local, aucun e-mail ne part réellement** : ils sont captés par Mailpit → **<http://localhost:8025>**.
   Pour un vrai envoi, renseigner le serveur SMTP dans `.env` (variables `MAIL_…`), puis relancer.
 
+## Mot de passe oublié
+
+- Lien **« Mot de passe oublié ? »** sous le champ mot de passe de la page de connexion.
+- Un lien valable **1 heure**, utilisable **une seule fois**, est envoyé à l'adresse e-mail du compte.
+  Un compte sans e-mail ne peut pas être réinitialisé ainsi.
+- En local, l'e-mail arrive dans Mailpit (<http://localhost:8025>), comme les rapports.
+- En production, mettre dans `APP_URL` (fichier `.env`) l'adresse publique de l'application : c'est elle qui sert
+  à construire le lien envoyé.
+
 ## Commandes utiles
 
 À lancer depuis le dossier `backSDfinance` :

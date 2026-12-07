@@ -18,6 +18,12 @@
           {{ showPassword ? '👁️' : '🙈' }}
         </span>
       </div>
+      <RouterLink
+        class="lien-oubli"
+        :to="{ name: 'mot-de-passe-oublie', query: form.username ? { identifiant: form.username } : {} }"
+      >
+        Mot de passe oublié ?
+      </RouterLink>
 
       <label for="groupe">Groupe</label>
       <select id="groupe" v-model="form.groupe">
@@ -29,6 +35,7 @@
 
       <button type="submit">Se connecter</button>
 
+      <p class="info-msg" v-if="info && !error">{{ info }}</p>
       <p class="error-msg" v-if="error">{{ error }}</p>
 
       <p class="lien-inscription">
@@ -58,6 +65,8 @@ const form = reactive({
 // Redirection automatique après expiration du jeton (voir services/api.js)
 const error = ref(route.query.session === 'expiree' ? 'Votre session a expiré. Veuillez vous reconnecter.' : '')
 const showPassword = ref(false)
+// Retour de la page « Nouveau mot de passe »
+const info = ref(route.query.motdepasse === 'modifie' ? 'Votre mot de passe a été modifié. Vous pouvez vous connecter.' : '')
 
 const seConnecter = async () => {
   error.value = ''
@@ -170,6 +179,28 @@ button:hover {
 
 .error-msg {
   color: red;
+  text-align: center;
+  margin-top: 10px;
+  font-size: 0.9rem;
+}
+
+.lien-oubli {
+  align-self: flex-end;
+  margin-top: 6px;
+  font-size: 0.85rem;
+  color: var(--primary-dark);
+  text-decoration: none;
+}
+
+.lien-oubli:hover {
+  text-decoration: underline;
+}
+
+.info-msg {
+  color: #166534;
+  background: #dcfce7;
+  border-radius: 6px;
+  padding: 8px;
   text-align: center;
   margin-top: 10px;
   font-size: 0.9rem;
