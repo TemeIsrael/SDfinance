@@ -11,7 +11,7 @@ Les mots de passe et clés ne sont plus dans le code : ils sont lus dans `backSD
 un fichier **non versionné** (ignoré par git). Sur une nouvelle machine, le créer à partir du modèle :
 
 ```powershell
-cd c:\xampp\htdocs\SDfinance\backSDfinance
+cd C:\xampp\htdocs\SDfinance\backSDfinance
 copy .env.example .env
 notepad .env
 ```
@@ -24,10 +24,12 @@ Sans ce fichier, `docker compose` refuse de démarrer et indique la variable man
 ## Démarrer le projet
 
 ```powershell
-cd c:\xampp\htdocs\SDfinance\backSDfinance
+cd C:\xampp\htdocs\SDfinance\backSDfinance
 docker compose up -d --build
 ```
 
+> Tapez bien `C:` en **majuscule** dans le `cd` : depuis `c:\…` en minuscule (le terminal de VS Code s'ouvre souvent ainsi), Docker Compose v5 refuse de construire les images (voir « En cas de problème »).
+>
 > Le premier lancement prend quelques minutes (téléchargement des dépendances). Les suivants sont rapides.
 
 Attendre environ **1 minute** que les services Spring démarrent, puis ouvrir :
@@ -63,12 +65,12 @@ Pour recevoir le rapport mensuel, un **Leader** doit renseigner son **e-mail** �
 
 ```powershell
 # Backend (nécessite le JDK 21 : C:\Program Files\Eclipse Adoptium\jdk-21…)
-cd c:\xampp\htdocs\SDfinance\backSDfinance
+cd C:\xampp\htdocs\SDfinance\backSDfinance
 $env:JAVA_HOME = (Get-ChildItem 'C:\Program Files\Eclipse Adoptium' -Directory -Filter 'jdk-21*')[0].FullName
 mvn test
 
 # Frontend
-cd c:\xampp\htdocs\SDfinance\frontSDfinance
+cd C:\xampp\htdocs\SDfinance\frontSDfinance
 npm install
 npm test
 npm run lint
@@ -113,6 +115,8 @@ puis mettre la nouvelle valeur dans `.env` et relancer `docker compose up -d`.
 - **`failed to connect to the docker API`** : Docker Desktop n'est pas démarré.
 - **`required variable … is missing a value`** : le fichier `backSDfinance/.env` est absent ou incomplet (voir plus haut).
 - **`port is already allocated`** : un autre programme occupe ce port ; changer le port de gauche (`"XXXX:..."`) dans `backSDfinance/docker-compose.yml`.
+- **`additional privileges requested: pass "--allow=fs.read=..."`** ou **`failed to execute bake`** : le terminal est dans `c:\…` (minuscule). Refaire `cd C:\xampp\htdocs\SDfinance\backSDfinance` avec un `C` majuscule, puis relancer la commande.
+- **Trop de tentatives de connexion échouées** : après 5 échecs sur un même identifiant (ou 20 depuis une même adresse), la connexion est bloquée 15 minutes. Pour débloquer tout de suite : `docker compose restart auth-service`.
 - **`TLS handshake timeout`** pendant le build : coupure réseau passagère, relancer la commande.
 - **Une page affiche une erreur juste après le démarrage** : les services ne sont pas encore prêts, attendre un peu et recharger.
 - **Un service redémarre en boucle avec `Schema-validation`** : une entité Java a changé sans script de migration Flyway correspondant.
